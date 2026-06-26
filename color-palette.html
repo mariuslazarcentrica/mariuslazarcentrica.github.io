@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VI Colors — SCSS Palette Visualizer</title>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --ink: #1d2530;
+    --muted: #707272;
+    --line: #e2e6ea;
+    --shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 4px 12px rgba(0, 0, 0, .04);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    padding: 24px 32px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  .toolbar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .toolbar input[type="search"] {
+    flex: 1 1 220px;
+    min-width: 180px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  main { padding: 28px 32px 64px; max-width: 1200px; margin: 0 auto; }
+  section { margin-bottom: 40px; }
+  section > h2 {
+    font-size: 16px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 8px;
+    margin-bottom: 18px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+  }
+  .swatch {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .swatch:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+  .swatch .chip { height: 84px; border-bottom: 1px solid var(--line); }
+  .swatch .meta { padding: 10px 12px; }
+  .swatch .name { font-weight: 600; font-size: 13px; word-break: break-word; }
+  .swatch .hex {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .swatch .copied { color: #319b42; font-weight: 600; }
+
+  /* Compare panel */
+  .compare {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 22px;
+  }
+  .compare .row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .compare input[type="text"] {
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: ui-monospace, Menlo, monospace;
+    width: 140px;
+  }
+  .compare input[type="color"] {
+    width: 46px; height: 40px; padding: 0;
+    border: 1px solid var(--line); border-radius: 8px; cursor: pointer; background: none;
+  }
+  .compare button {
+    background: #005eb8; color: #fff; border: 0;
+    padding: 10px 18px; border-radius: 100px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .compare button:hover { background: #00498f; }
+  .compare button.ghost { background: #eef1f4; color: var(--ink); }
+  .compare button.ghost:hover { background: #e2e6ea; }
+
+  .proposed-list { display: flex; flex-direction: column; gap: 18px; margin-top: 8px; }
+  .proposed-item {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .proposed-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .proposed-head .big {
+    width: 56px; height: 56px; border-radius: 10px; border: 1px solid var(--line); flex: none;
+  }
+  .proposed-head .label { font-weight: 600; font-family: ui-monospace, Menlo, monospace; }
+  .proposed-head .remove {
+    margin-left: auto; background: none; border: 0; color: var(--muted);
+    cursor: pointer; font-size: 20px; padding: 4px 8px;
+  }
+  .nearest { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .nearest-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px;
+  }
+  .nearest-card {
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  }
+  .nearest-card .dot { width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--line); flex: none; }
+  .nearest-card .info { font-size: 12px; min-width: 0; }
+  .nearest-card .info b { display: block; font-size: 12px; word-break: break-word; }
+  .nearest-card .info span { color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+  .delta { margin-left: auto; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 20px; flex: none; }
+  .delta.exact { background: #e7f6ea; color: #1f7a34; }
+  .delta.close { background: #fff5e0; color: #946200; }
+  .delta.far   { background: #f1f3f5; color: #707272; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .empty { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>VI Colors — SCSS Palette Visualizer</h1>
+  <p>All named color variables from the <code>ukb-fe-app-styleguide</code> &amp; bootstrap overrides. Click any swatch to copy its hex.</p>
+  <div class="toolbar">
+    <input type="search" id="filter" placeholder="Filter by name or hex…" autocomplete="off" />
+  </div>
+</header>
+
+<main>
+  <section id="compare-section">
+    <h2>Compare a proposed color</h2>
+    <div class="compare">
+      <div class="row">
+        <input type="color" id="proposedPicker" value="#0099ff" />
+        <input type="text" id="proposedHex" value="#0099FF" maxlength="7" />
+        <button id="addProposed">Add &amp; compare</button>
+        <button id="clearProposed" class="ghost">Clear all</button>
+      </div>
+      <div class="hint">Pick or paste a hex value. Each proposed color is matched against the existing palette and ranked by perceptual closeness (CIE76 ΔE in Lab space).</div>
+      <div class="proposed-list" id="proposedList">
+        <p class="empty">No proposed colors yet — add one above to see its nearest matches.</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="palette"></div>
+</main>
+
+<script>
+/* ---- Palette data (grouped, sourced from the SCSS files) ---- */
+const PALETTE = [
+  { group: "Core brand", colors: [
+    ["blue-grey", "#D9E1E2"],
+    ["bright-green", "#B3E000"],
+    ["bright-green-active", "#D3F703"],
+    ["cyan", "#0099FF"],
+    ["cyan-light", "#0095FF"],
+    ["light-blue", "#B9D9EB"],
+    ["light-green", "#A8D5BA"],
+    ["light-grey", "#EEEEEE"],
+    ["dark-blue", "#005EB8"],
+    ["dark-green", "#319B42"],
+    ["dark-grey", "#707272"],
+    ["red", "#E40046"],
+    ["slate", "#333F48"],
+    ["white", "#FFFFFF"],
+  ]},
+  { group: "Accent — red", colors: [
+    ["accent-red", "#E40046"],
+    ["accent-red-dark", "#A6192E"],
+    ["accent-red-light", "#FF8674"],
+  ]},
+  { group: "Accent — orange", colors: [
+    ["accent-orange", "#FFA300"],
+    ["accent-orange-dark", "#D57800"],
+    ["accent-orange-light", "#F2C75C"],
+  ]},
+  { group: "Accent — green", colors: [
+    ["accent-green", "#719949"],
+    ["accent-green-dark", "#658D1B"],
+    ["accent-green-light", "#91D6AC"],
+  ]},
+  { group: "Accent — blue", colors: [
+    ["accent-blue", "#007FA3"],
+    ["accent-blue-dark", "#00677F"],
+    ["accent-blue-light", "#6AD1E3"],
+  ]},
+  { group: "Accent — pink", colors: [
+    ["accent-pink", "#9E007E"],
+    ["accent-pink-dark", "#830065"],
+    ["accent-pink-light", "#DFA0C9"],
+  ]},
+  { group: "Neutrals (override additions)", colors: [
+    ["lighter-grey", "#F9F9F9"],
+    ["lighter-blue", "#F8F9FC"],
+    ["grey", "#DDDDDD"],
+    ["caveat-grey", "#AAB2B9"],
+  ]},
+];
+
+/* Flat list for matching */
+const FLAT = PALETTE.flatMap(g => g.colors.map(([name, hex]) => ({ name, hex, group: g.group })));
+
+/* ---- Color math ---- */
+function hexToRgb(hex) {
+  hex = hex.replace('#', '');
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  const n = parseInt(hex, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function rgbToLab(r, g, b) {
+  let [R, G, B] = [r, g, b].map(v => {
+    v /= 255;
+    return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92;
+  });
+  let x = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
+  let y = (R * 0.2126 + G * 0.7152 + B * 0.0722) / 1.0;
+  let z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+  [x, y, z] = [x, y, z].map(v => v > 0.008856 ? Math.cbrt(v) : (7.787 * v) + 16 / 116);
+  return [(116 * y) - 16, 500 * (x - y), 200 * (y - z)];
+}
+function deltaE(lab1, lab2) {
+  return Math.sqrt(
+    Math.pow(lab1[0] - lab2[0], 2) +
+    Math.pow(lab1[1] - lab2[1], 2) +
+    Math.pow(lab1[2] - lab2[2], 2)
+  );
+}
+function labOf(hex) { return rgbToLab(...hexToRgb(hex)); }
+function isLight(hex) {
+  const [r, g, b] = hexToRgb(hex);
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
+}
+function normalizeHex(v) {
+  v = v.trim();
+  if (!v.startsWith('#')) v = '#' + v;
+  if (/^#[0-9a-fA-F]{3}$/.test(v)) {
+    v = '#' + v.slice(1).split('').map(c => c + c).join('');
+  }
+  return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : null;
+}
+
+/* Precompute Lab for palette */
+FLAT.forEach(c => c.lab = labOf(c.hex));
+
+/* ---- Render palette ---- */
+const paletteEl = document.getElementById('palette');
+function renderPalette(filter = '') {
+  const f = filter.toLowerCase();
+  paletteEl.innerHTML = '';
+  PALETTE.forEach(group => {
+    const matches = group.colors.filter(([name, hex]) =>
+      name.toLowerCase().includes(f) || hex.toLowerCase().includes(f));
+    if (!matches.length) return;
+    const sec = document.createElement('section');
+    sec.innerHTML = `<h2>${group.group}</h2>`;
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    matches.forEach(([name, hex]) => {
+      const card = document.createElement('div');
+      card.className = 'swatch';
+      card.innerHTML = `
+        <div class="chip" style="background:${hex}"></div>
+        <div class="meta">
+          <div class="name">$${name}</div>
+          <div class="hex">${hex}</div>
+        </div>`;
+      card.addEventListener('click', () => copyHex(card, hex));
+      grid.appendChild(card);
+    });
+    sec.appendChild(grid);
+    paletteEl.appendChild(sec);
+  });
+  if (!paletteEl.children.length) {
+    paletteEl.innerHTML = '<p class="empty">No colors match your filter.</p>';
+  }
+}
+function copyHex(card, hex) {
+  navigator.clipboard?.writeText(hex);
+  const el = card.querySelector('.hex');
+  const prev = el.textContent;
+  el.textContent = 'Copied!';
+  el.classList.add('copied');
+  setTimeout(() => { el.textContent = prev; el.classList.remove('copied'); }, 900);
+}
+document.getElementById('filter').addEventListener('input', e => renderPalette(e.target.value));
+renderPalette();
+
+/* ---- Compare logic ---- */
+const proposed = [];
+const proposedListEl = document.getElementById('proposedList');
+const hexInput = document.getElementById('proposedHex');
+const picker = document.getElementById('proposedPicker');
+
+picker.addEventListener('input', () => { hexInput.value = picker.value.toUpperCase(); });
+hexInput.addEventListener('input', () => {
+  const n = normalizeHex(hexInput.value);
+  if (n) picker.value = n;
+});
+
+document.getElementById('addProposed').addEventListener('click', () => {
+  const n = normalizeHex(hexInput.value);
+  if (!n) { hexInput.focus(); hexInput.select(); return; }
+  proposed.push(n);
+  renderProposed();
+});
+document.getElementById('clearProposed').addEventListener('click', () => {
+  proposed.length = 0;
+  renderProposed();
+});
+
+function renderProposed() {
+  if (!proposed.length) {
+    proposedListEl.innerHTML = '<p class="empty">No proposed colors yet — add one above to see its nearest matches.</p>';
+    return;
+  }
+  proposedListEl.innerHTML = '';
+  proposed.forEach((hex, idx) => {
+    const lab = labOf(hex);
+    const ranked = FLAT
+      .map(c => ({ ...c, d: deltaE(lab, c.lab) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 6);
+
+    const item = document.createElement('div');
+    item.className = 'proposed-item';
+    item.innerHTML = `
+      <div class="proposed-head">
+        <div class="big" style="background:${hex}"></div>
+        <div>
+          <div class="label">${hex}</div>
+          <div class="nearest">Closest: $${ranked[0].name} (${ranked[0].hex}) · ΔE ${ranked[0].d.toFixed(1)}</div>
+        </div>
+        <button class="remove" title="Remove" data-idx="${idx}">&times;</button>
+      </div>
+      <div class="nearest-grid">
+        ${ranked.map(c => `
+          <div class="nearest-card">
+            <div class="dot" style="background:${c.hex}"></div>
+            <div class="info">
+              <b>$${c.name}</b>
+              <span>${c.hex}</span>
+            </div>
+            <span class="delta ${c.d < 2 ? 'exact' : c.d < 10 ? 'close' : 'far'}">ΔE ${c.d.toFixed(1)}</span>
+          </div>`).join('')}
+      </div>`;
+    proposedListEl.appendChild(item);
+  });
+  proposedListEl.querySelectorAll('.remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      proposed.splice(Number(btn.dataset.idx), 1);
+      renderProposed();
+    });
+  });
+}
+</script>
+</body>
+</html>
